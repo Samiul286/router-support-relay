@@ -94,7 +94,7 @@ export async function handleSubdomainProxy(req: Request, res: Response, proxyTok
     const isSecure = req.secure || req.header('x-forwarded-proto') === 'https';
     res.setHeader(
       'Set-Cookie',
-      `${AUTH_COOKIE_NAME}=${cookieVal}; Path=/; HttpOnly; SameSite=Lax${isSecure ? '; Secure' : ''}`
+      `${AUTH_COOKIE_NAME}=${cookieVal}; Path=/; HttpOnly; SameSite=None; Secure`
     );
     res.redirect(302, '/');
     return;
