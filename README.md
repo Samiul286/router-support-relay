@@ -45,3 +45,7 @@ docker run --env-file .env -p 8080:8080 router-support-relay
 - Devices connect through the WebSocket tunnel endpoint.
 - Wildcard hostnames route HTTP requests through active support sessions.
 - `/join?code=XXXXXX` provides the customer deep-link landing page.
+
+## Android App Links and automatic app opening
+
+The `/join?code=XXXXXX` page attempts to open the Android app automatically through the `routersupport://` scheme and keeps a manual fallback button if the browser blocks custom schemes. For verified HTTPS Android App Links, set `ANDROID_APP_SHA256_FINGERPRINT` in `.env`; the relay serves `/.well-known/assetlinks.json`. The Android manifest must use the deployed support domain and the matching release certificate SHA-256 fingerprint.

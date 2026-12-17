@@ -24,6 +24,23 @@ app.use(express.json({ limit: '1mb' }));
 // Internal REST API for PHPNuxBill plugin
 app.use('/api/v1', buildApiRouter());
 
+// Android App Links association. Set ANDROID_APP_SHA256_FINGERPRINT in .env.
+app.get('/.well-known/assetlinks.json', (_req: Request, res: Response) => {
+  const fingerprint = config.ANDROID_APP_SHA256_FINGERPRINT.trim();
+  if (!fingerprint) {
+    res.status(404).json({ error: 'Android App Link fingerprint is not configured.' });
+    return;
+  }
+  res.type('application/json').send(JSON.stringify([{
+    relation: ['delegate_permission/common.handle_all_urls'],
+    target: {
+      namespace: 'android_app',
+      package_name: 'com.isp.routersupport',
+      sha256_cert_fingerprints: [fingerprint],
+    },
+  }]));
+});
+
 // Deep link fallback page for customers opening https://support.yourdomain.com/join?code=XXXXXX
 app.get('/join', (req: Request, res: Response) => {
   const code = typeof req.query.code === 'string' ? req.query.code.replace(/[^0-9]/g, '') : '';
@@ -45,10 +62,22 @@ app.get('/join', (req: Request, res: Response) => {
 <body>
   <div class="card">
     <h2>Remote Router Support</h2>
-    <p>Open the Router Support app on your Android phone and enter this 6-digit support code:</p>
+    <p>Opening the Router Support app… If it does not open automatically, tap the button below.</p>
     <div class="code">${code || '------'}</div>
-    <a class="btn" href="routersupport://join?code=${code}">Open Support App</a>
+    <a class="btn" id="open-app" href="routersupport://join?code=${code}">Open Support App</a>
   </div>
+<script>
+    (function () {
+      var appUrl = 'routersupport://join?code=${code}';
+      var opened = false;
+      document.getElementById('open-app').addEventListener('click', function () { opened = true; });
+      window.location.href = appUrl;
+      setTimeout(function () {
+        // The visible button remains as a fallback when the browser blocks custom schemes.
+        if (!opened) document.getElementById('open-app').style.display = 'inline-block';
+      }, 1200);
+    })();
+  </script>
 </body>
 </html>`);
 });
