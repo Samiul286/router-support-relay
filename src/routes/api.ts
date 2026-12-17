@@ -24,6 +24,8 @@ function requireApiSecret(req: Request, res: Response, next: NextFunction): void
 
 const createSessionSchema = z.object({
   customer_id: z.union([z.string(), z.number()]).transform(String).nullable().optional().transform((value) => value ?? undefined),
+  customer_name: z.string().trim().min(1).max(128).optional(),
+  customer_phone: z.string().trim().max(32).nullable().optional().transform((value) => value || undefined),
   admin_id: z.union([z.string(), z.number()]).transform(String),
   duration_minutes: z.coerce.number().int().min(5).max(180).optional(),
 });
@@ -44,6 +46,28 @@ export function buildApiRouter(): Router {
     });
   });
 
+  router.get('/sessions', (_req: Request, res: Response) => {
+    res.json({
+      sessions: sessionStore.listSessions().map((session) => ({
+        session_id: session.session_id,
+        code: session.code,
+        status: session.status,
+        customer_id: session.customer_id ?? null,
+        customer_name: session.customer_name ?? null,
+        customer_phone: session.customer_phone ?? null,
+        admin_id: session.admin_id,
+        router_ip: session.router_ip ?? null,
+        proxy_url: `https://${session.proxy_token}.${config.BASE_DOMAIN}`,
+        join_url: `https://${config.BASE_DOMAIN}/join?code=${session.code}`,
+        created_at: session.created_at.toISOString(),
+        connected_at: session.connected_at?.toISOString() ?? null,
+        session_expires_at: session.session_expires_at?.toISOString() ?? null,
+        ended_at: session.ended_at?.toISOString() ?? null,
+        remaining_seconds: sessionStore.getRemainingSeconds(session),
+      })),
+    });
+  });
+
   router.post('/sessions', (req: Request, res: Response) => {
     const parsed = createSessionSchema.safeParse(req.body);
     if (!parsed.success) {
@@ -61,6 +85,8 @@ export function buildApiRouter(): Router {
       proxy_token: session.proxy_token,
       proxy_url: proxyUrl,
       join_url: joinUrl,
+      customer_name: session.customer_name ?? null,
+      customer_phone: session.customer_phone ?? null,
       code_expires_at: session.code_expires_at.toISOString(),
     });
   });
@@ -76,6 +102,8 @@ export function buildApiRouter(): Router {
       session_id: session.session_id,
       code: session.code,
       status: session.status,
+      customer_name: session.customer_name ?? null,
+      customer_phone: session.customer_phone ?? null,
       router_ip: session.router_ip ?? null,
       proxy_token: session.proxy_token,
       proxy_url: `https://${session.proxy_token}.${config.BASE_DOMAIN}`,

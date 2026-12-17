@@ -7,6 +7,8 @@ export interface SupportSession {
   code: string;
   proxy_token: string;
   customer_id?: string;
+  customer_name?: string;
+  customer_phone?: string;
   admin_id: string;
   status: SessionStatus;
   router_ip?: string;

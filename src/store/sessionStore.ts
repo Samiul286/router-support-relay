@@ -30,6 +30,8 @@ class SessionStore {
 
   public createSession(params: {
     customer_id?: string;
+    customer_name?: string;
+    customer_phone?: string;
     admin_id: string;
     duration_minutes?: number;
   }): SupportSession {
@@ -40,6 +42,8 @@ class SessionStore {
       code: this.generateUniqueCode(),
       proxy_token: crypto.randomBytes(8).toString('hex'),
       customer_id: params.customer_id,
+      customer_name: params.customer_name,
+      customer_phone: params.customer_phone,
       admin_id: params.admin_id,
       status: 'PENDING',
       duration_minutes: duration,
@@ -65,6 +69,10 @@ class SessionStore {
   public getByProxyToken(token: string): SupportSession | undefined {
     const id = this.sessionsByToken.get(token);
     return id ? this.sessionsById.get(id) : undefined;
+  }
+
+  public listSessions(): SupportSession[] {
+    return Array.from(this.sessionsById.values()).sort((a, b) => b.created_at.getTime() - a.created_at.getTime());
   }
 
   public getActiveCount(): number {
