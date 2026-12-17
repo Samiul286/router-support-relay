@@ -91,6 +91,21 @@ export function buildApiRouter(): Router {
     });
   });
 
+  router.get('/sessions/:id/open', (req: Request, res: Response) => {
+    const session = sessionStore.getById(req.params.id);
+    if (!session || session.status !== 'CONNECTED') {
+      res.status(409).json({ error: 'Session is not currently connected.' });
+      return;
+    }
+
+    const exp = Math.floor(Date.now() / 1000) + 60;
+    const sig = crypto.createHmac('sha256', config.HMAC_SECRET)
+      .update(`${session.proxy_token}:${exp}`)
+      .digest('hex');
+    const proxyUrl = `https://${session.proxy_token}.${config.BASE_DOMAIN}`;
+    res.json({ signed_url: `${proxyUrl}/?auth=${sig}&exp=${exp}` });
+  });
+
   router.get('/sessions/:id', (req: Request, res: Response) => {
     const session = sessionStore.getById(req.params.id);
     if (!session) {
