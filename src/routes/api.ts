@@ -23,7 +23,7 @@ function requireApiSecret(req: Request, res: Response, next: NextFunction): void
 }
 
 const createSessionSchema = z.object({
-  customer_id: z.union([z.string(), z.number()]).transform(String).optional(),
+  customer_id: z.union([z.string(), z.number()]).transform(String).nullable().optional().transform((value) => value ?? undefined),
   admin_id: z.union([z.string(), z.number()]).transform(String),
   duration_minutes: z.coerce.number().int().min(5).max(180).optional(),
 });
